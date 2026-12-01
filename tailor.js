@@ -57,7 +57,7 @@ import { loadOwner, ownerRules } from './lib/owner.js';
 import { ensureTracker, syncTracker } from './lib/tracker-sync.js';
 import {
   expandHome, ageCutoff, selectForTailoring, cvAllowed, cvDate, safeName, docFolder, freeFolder, limitedSettings, workerPrompt, jobMessage, documentsMessage, roleLens, roleLevel, cvLocation, jdMarkdown, parseWorkerResult, reportScore,
-  extractGaps, extractDecision, localDate, usageLimitMessage, documentThreshold, qualifies, checkDocLimits, markTrackerPdf, repairMessage,
+  extractGaps, extractDecision, localDate, usageLimitMessage, documentThreshold, qualifies, checkDocLimits, markTrackerPdf, repairMessage, runSummary,
 } from './lib/tailoring.js';
 import { resolveFactFailures } from './lib/fact-equivalence.js';
 
@@ -396,6 +396,7 @@ async function main() {
 
   const files = await buildPromptFile();
   const sent = [];
+  const summary = [];
   for (const role of batch) {
     const item = `${role.employer}: ${role.title}`;
     const roleStarted = new Date().toISOString();
@@ -418,6 +419,8 @@ async function main() {
     if (rec.outcome === 'ready') counts.ready += 1;
     if (rec.outcome === 'too_old') counts.too_old += 1;
     if (rec.outcome === 'failed') counts.failed += 1;
+    summary.push({ id: role.id, employer: role.employer, title: role.title, rm: role.best_fit ?? null,
+      score: rec.score ?? null, outcome: rec.outcome, error: rec.error || null });
     const last = { role: item, score: rec.score ?? null, outcome: rec.outcome, error: rec.error || null,
       age_date: cvDate(role), seconds: Math.round((Date.now() - new Date(roleStarted)) / 1000) };
     if (TRIAL) {
@@ -446,6 +449,7 @@ async function main() {
     }
   }
   logger.info(`career-ops: ${counts.done} roles evaluated, ${counts.ready} Word CVs made, ${counts.failed} failed`);
+  runSummary(summary, { minFit: T.min_fit_score, minScore: MIN_CAREER_OPS }).forEach((l) => logger.info(l));
 }
 
 const isMain = () => {

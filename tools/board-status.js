@@ -56,7 +56,7 @@ problems.slice(-40).forEach((l) => line(`- ${l.slice(0, 260)}`));
 if (problems.length > 40) line(`(${problems.length - 40} earlier lines not shown)`);
 
 line('\n## Run summaries');
-recent.filter((l) => /\[autoscore\] Scored|\[tailor\] career-ops: \d+ roles|\[refresh\].*(Refreshed|complete)/i.test(l))
+recent.filter((l) => /\[autoscore\] Scored|\[tailor\] career-ops: \d+ roles|\[tailor\] career-ops summary|\[tailor\]\s+(\d\.\d\/5| {2}- {2}) \| RM |\[refresh\].*(Refreshed|complete)/i.test(l))
   .forEach((l) => line(`- ${l.slice(0, 260)}`));
 
 // The named states of the roles on the board (lib/states.js), from the

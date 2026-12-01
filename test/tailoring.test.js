@@ -3,7 +3,7 @@ import path from 'path';
 import {
   expandHome, safeName, docFolder, limitedSettings, workerPrompt, jobMessage, jdMarkdown, parseWorkerResult, extractGaps,
   extractDecision, localDate, trackerStatus, usageLimitMessage, documentThreshold, qualifies, checkDocLimits, markTrackerPdf,
-  documentsMessage, repairMessage, validateGapAnswer, appendConfirmedSkill, CONFIRMED_HEADING, ageCutoff, selectForTailoring, cvAllowed, cvDate, freeFolder, roleLens, roleLevel, reportScore, incompleteDescription, cvLocation,
+  documentsMessage, repairMessage, validateGapAnswer, appendConfirmedSkill, CONFIRMED_HEADING, ageCutoff, selectForTailoring, cvAllowed, cvDate, freeFolder, roleLens, roleLevel, reportScore, incompleteDescription, cvLocation, runSummary,
 } from '../lib/tailoring.js';
 import { parseOwner } from '../lib/owner.js';
 
@@ -450,5 +450,27 @@ describe('roleLevel and the openings', () => {
     expect(opens(cv, cover, 'Senior Manager, Engineering (AVP)')).toEqual([]);
     // At or above the owner's level: no warning.
     expect(checkDocLimits(cv, cover, owner, { level: roleLevel({ grade: 'VP' }, owner), title: 'VP' }).filter((w) => /opens with/.test(w))).toEqual([]);
+  });
+});
+
+describe('runSummary', () => {
+  const gate = { minFit: 70, minScore: 3.8 };
+  test('one line for each role, highest score first, with the reason', () => {
+    const lines = runSummary([
+      { id: 1, employer: 'A', title: 'Low', rm: 80, score: 3.6, outcome: 'below' },
+      { id: 2, employer: 'B', title: 'CV', rm: 85, score: 4.2, outcome: 'ready' },
+      { id: 3, employer: 'C', title: 'Old', rm: 75, score: 4.0, outcome: 'too_old' },
+      { id: 4, employer: 'D', title: 'Bad', rm: 72, score: null, outcome: 'failed', error: 'timeout' },
+      { id: 5, employer: 'E', title: 'Fit', rm: 65, score: 3.9, outcome: 'below' },
+    ], gate);
+    expect(lines[0]).toBe('career-ops summary: 5 roles, 1 Word CVs, 1 failed');
+    expect(lines[1]).toBe('  4.2/5 | RM 85 | Word CV made | 2 B, CV');
+    expect(lines[2]).toContain('passes the gate; no CV (role too old)');
+    expect(lines[3]).toContain('no CV (RM below 70)');
+    expect(lines[4]).toContain('no CV (career-ops below 3.8)');
+    expect(lines[5]).toBe('    -   | RM 72 | FAILED: timeout | 4 D, Bad');
+  });
+  test('no roles: no lines', () => {
+    expect(runSummary([], gate)).toEqual([]);
   });
 });
