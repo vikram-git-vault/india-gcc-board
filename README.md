@@ -2,7 +2,7 @@
 
 India GCC Board is a personal job board for leadership roles in India GCC (global capability center) hub cities.
 It covers BFSI (banking, financial services and insurance) and other industries.
-It collects roles from the career sites of the employers in `config/employers.json` (161 employers; the refresh scrapes 106 of them).
+It collects roles from the career sites of the employers in `config/employers.json` (167 employers; the refresh scrapes 112 of them).
 It keeps only the roles that match a target profile.
 It gives each role an ATS score and a fit score against two resume variants.
 A small server on your computer shows the roles in a web page.
@@ -81,7 +81,7 @@ Then the server sends the roles with an RM score of 70 or more to career-ops (`t
 
 ## Status
 
-Current status: Phase 9 is complete. The refresh scrapes 106 of 161 employers.
+Current status: Phase 9 is complete. The refresh scrapes 112 of 167 employers.
 
 | Phase | Status |
 |---|---|

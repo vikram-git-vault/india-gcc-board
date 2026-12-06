@@ -561,6 +561,27 @@
     }).catch(function () { window.alert('The file did not open: the board server did not answer.'); });
   });
 
+  // The last career-ops run (tailor.js): each role's score, RM score and
+  // result, highest score first. Hidden until a run has a summary.
+  function loadCareerOpsSummary() {
+    fetch('/api/careerops/summary').then(function (r) { return r.json(); }).then(function (s) {
+      var panel = document.getElementById('coSummary');
+      if (!s || !s.roles || !s.roles.length) { panel.hidden = true; return; }
+      var cvs = s.roles.filter(function (r) { return r.outcome === 'ready'; }).length;
+      var failed = s.roles.filter(function (r) { return r.outcome === 'failed'; }).length;
+      document.getElementById('coSummaryMeta').textContent = relativeTime(s.finished_at) + ': ' + s.roles.length + ' roles, '
+        + cvs + ' Word CV' + (cvs === 1 ? '' : 's') + (failed ? ', ' + failed + ' failed' : '');
+      document.getElementById('coSummaryRows').innerHTML = s.roles.map(function (r) {
+        var cls = r.outcome === 'ready' ? 'co-ready' : r.outcome === 'failed' ? 'co-failed' : r.outcome === 'too_old' ? 'co-old' : 'co-below';
+        return '<tr class="' + cls + '"><td class="co-num">' + (typeof r.score === 'number' ? r.score.toFixed(1) + '/5' : '–') + '</td>'
+          + '<td class="co-num">' + (r.rm != null ? escapeHtml(r.rm) : '–') + '</td>'
+          + '<td><span class="co-result">' + escapeHtml(r.result) + '</span></td>'
+          + '<td><strong>' + escapeHtml(r.employer) + '</strong>, ' + escapeHtml(r.title) + ' <span class="co-id">' + escapeHtml(r.id) + '</span></td></tr>';
+      }).join('');
+      panel.hidden = false;
+    }).catch(function () {});
+  }
+
   function safeUrl(url) {
     return /^https?:\/\//i.test(url || '') ? url : '#';
   }
@@ -878,6 +899,7 @@
       initFacets();
       renderFreshbar();
       render();
+      loadCareerOpsSummary();
     }).catch(function (err) {
       document.getElementById('syncStatus').textContent = err.message || 'No roles yet. Click Refresh now to collect them.';
     });

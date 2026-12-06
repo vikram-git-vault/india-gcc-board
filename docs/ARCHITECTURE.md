@@ -3,7 +3,7 @@
 **Status:** Phases 0 to 3b and 5 to 8 are complete. | **Owner:** the repository owner | **Last update:** 2026-11-13
 
 India GCC Board is a personal job board. It runs on your own computer.
-It checks the career sites of 161 employers: BFSI (banking, financial services and insurance) employers and employers in other industries.
+It checks the career sites of 167 employers: BFSI (banking, financial services and insurance) employers and employers in other industries.
 It keeps the leadership roles in India GCC hub cities: Bengaluru, Mumbai, Delhi NCR, Pune, Hyderabad, Chennai, Gurugram and Noida.
 It shows only the roles that match a target profile, and it scores each role against the master CV, as a product owner and as an engineering leader.
 

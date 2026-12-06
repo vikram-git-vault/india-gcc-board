@@ -308,3 +308,20 @@
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
     .stats strong.pulse, .tab .n.pulse { animation: none; }
   }
+
+  /* The last career-ops run (tailor.js summary). */
+  .co-summary { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 16px; }
+  .co-summary > summary { cursor: pointer; padding: 12px 16px; font-size: 16px; color: var(--text); }
+  .co-summary .co-title { font-weight: 700; }
+  .co-summary .co-meta { color: var(--text-muted); }
+  .co-table-wrap { overflow-x: auto; padding: 0 16px 12px; }
+  .co-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .co-table th { text-align: left; color: var(--text-muted); font-weight: 600; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+  .co-table td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text); }
+  .co-table tr:last-child td { border-bottom: 0; }
+  .co-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .co-id { color: var(--text-muted); font-size: 13px; }
+  .co-result { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; white-space: nowrap; background: var(--low-soft); color: var(--low); }
+  .co-ready .co-result { background: var(--high-soft); color: var(--high); }
+  .co-old .co-result { background: var(--mid-soft); color: var(--mid); }
+  .co-failed .co-result { background: var(--critical-soft); color: var(--critical); white-space: normal; }

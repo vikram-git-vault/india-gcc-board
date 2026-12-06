@@ -1,16 +1,16 @@
 # Employer directory
 
-This document lists all 165 employers and the method that tracks each employer.
+This document lists all 167 employers and the method that tracks each employer.
 
-- The refresh scrapes 110 employers automatically.
+- The refresh scrapes 112 employers automatically.
 - You must check 55 employers manually. A scraper for their career site does not exist yet, or their site does not show India roles.
 - 0 employers are excluded because their site does not permit crawlers.
 
 The data in this document comes from `config/employers.json`. For the dated finding for each employer, refer to the `note` field in `config/employers.json`.
 
-*Last update: 2026-11-15. Each career site link opens in a new tab.*
+*Last update: 2026-12-06. Each career site link opens in a new tab.*
 
-## Automated (110)
+## Automated (112)
 
 The refresh scrapes these employers. The platform column gives the ATS that a test on the live site confirmed.
 
@@ -69,6 +69,7 @@ The refresh scrapes these employers. The platform column gives the ATS that a te
 | HP | Other industry | Eightfold | <a href="https://hp.eightfold.ai/careers" target="_blank" rel="noopener noreferrer">hp.eightfold.ai/careers</a> |
 | HSBC | BFSI | Eightfold | <a href="https://portal.careers.hsbc.com/careers" target="_blank" rel="noopener noreferrer">portal.careers.hsbc.com/careers</a> |
 | ICE | BFSI | jibe | <a href="https://careers.ice.com/" target="_blank" rel="noopener noreferrer">careers.ice.com</a> |
+| IDFC FIRST Bank | BFSI | Phenom | <a href="https://careers.idfcfirst.bank.in/in/en" target="_blank" rel="noopener noreferrer">careers.idfcfirst.bank.in/in/en</a> |
 | Intel | Other industry | Workday | <a href="https://intel.wd1.myworkdayjobs.com/External" target="_blank" rel="noopener noreferrer">intel.wd1.myworkdayjobs.com/External</a> |
 | Intuit | BFSI | Custom (sitemap) | <a href="https://jobs.intuit.com/" target="_blank" rel="noopener noreferrer">jobs.intuit.com</a> |
 | Invesco | BFSI | Workday | <a href="https://invesco.wd1.myworkdayjobs.com/IVZ" target="_blank" rel="noopener noreferrer">invesco.wd1.myworkdayjobs.com/IVZ</a> |
@@ -117,6 +118,7 @@ The refresh scrapes these employers. The platform column gives the ATS that a te
 | TJX | Other industry | Workday | <a href="https://tjx.wd1.myworkdayjobs.com/TJX_EXTERNAL" target="_blank" rel="noopener noreferrer">tjx.wd1.myworkdayjobs.com/TJX_EXTERNAL</a> |
 | TransUnion | BFSI | Workday | <a href="https://transunion.wd5.myworkdayjobs.com/TransUnion" target="_blank" rel="noopener noreferrer">transunion.wd5.myworkdayjobs.com/TransUnion</a> |
 | Travelers | BFSI | Workday | <a href="https://travelers.wd5.myworkdayjobs.com/External" target="_blank" rel="noopener noreferrer">travelers.wd5.myworkdayjobs.com/External</a> |
+| U.S. Bank | BFSI | Phenom | <a href="https://careers.usbank.com/global/en" target="_blank" rel="noopener noreferrer">careers.usbank.com/global/en</a> |
 | UBS | BFSI | brassring | <a href="https://jobs.ubs.com/TGnewUI/Search/Home/Home?partnerid=25008&siteid=5012" target="_blank" rel="noopener noreferrer">jobs.ubs.com/TGnewUI/Search/Home/Home?partnerid=25008&siteid=5012</a> |
 | Vanguard | BFSI | Workday | <a href="https://vanguard.wd5.myworkdayjobs.com/vanguard_external" target="_blank" rel="noopener noreferrer">vanguard.wd5.myworkdayjobs.com/vanguard_external</a> |
 | Visa | BFSI | Workday | <a href="https://visa.wd5.myworkdayjobs.com/Visa" target="_blank" rel="noopener noreferrer">visa.wd5.myworkdayjobs.com/Visa</a> |

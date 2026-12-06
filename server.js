@@ -33,7 +33,7 @@ import {
 import { addManualJob } from './lib/manual-job.js';
 import { summarizeUsage, STAGES } from './lib/models.js';
 import {
-  expandHome, MARKS, validateGapAnswer, appendConfirmedSkill, localDate,
+  expandHome, MARKS, validateGapAnswer, appendConfirmedSkill, localDate, SUMMARY_FILE,
 } from './lib/tailoring.js';
 import { syncTracker } from './lib/tracker-sync.js';
 import { publish } from './lib/publisher.js';
@@ -182,6 +182,12 @@ function runTailor(args = []) {
   // and a progress line each minute (as for the scoring).
   let lastLogged = null;
   child.on('message', (msg) => {
+    // The career-ops summary at the end of the run: one line for each
+    // role, to the pm2 log (tailor.js writes it to logs/refresh.log).
+    if (msg && msg.type === 'summary' && Array.isArray(msg.lines)) {
+      msg.lines.forEach((line) => logger.info(String(line)));
+      return;
+    }
     if (!msg || msg.type !== 'progress') return;
     const { type, ...progress } = msg;
     const prev = refreshState.tailoringProgress;
@@ -633,6 +639,16 @@ function statusJson() {
 
 app.get('/api/refresh/status', (_req, res) => {
   res.json(statusJson());
+});
+
+// The last career-ops run: each role's score, RM score and result
+// (tailor.js writes data/careerops-summary.json). null: no run yet.
+app.get('/api/careerops/summary', (_req, res) => {
+  try {
+    res.json(JSON.parse(fs.readFileSync(SUMMARY_FILE, 'utf-8')));
+  } catch {
+    res.json(null);
+  }
 });
 
 app.post('/api/refresh', express.json(), (_req, res) => {

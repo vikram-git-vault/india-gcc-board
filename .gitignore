@@ -24,6 +24,7 @@ data/roles.json*
 data/artifact-sync.json
 data/schedule.json
 data/refresh-checkpoint.json*
+data/careerops-summary.json*
 frontend/job-board.built.html
 logs/
 

@@ -1,9 +1,10 @@
+import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {
   expandHome, safeName, docFolder, limitedSettings, workerPrompt, jobMessage, jdMarkdown, parseWorkerResult, extractGaps,
   extractDecision, localDate, trackerStatus, usageLimitMessage, documentThreshold, qualifies, checkDocLimits, markTrackerPdf,
-  documentsMessage, repairMessage, validateGapAnswer, appendConfirmedSkill, CONFIRMED_HEADING, ageCutoff, selectForTailoring, cvAllowed, cvDate, freeFolder, roleLens, roleLevel, reportScore, incompleteDescription, cvLocation, runSummary,
+  documentsMessage, repairMessage, validateGapAnswer, appendConfirmedSkill, CONFIRMED_HEADING, ageCutoff, selectForTailoring, cvAllowed, cvDate, freeFolder, roleLens, roleLevel, reportScore, incompleteDescription, cvLocation, runSummary, summaryRows, writeSummaryFile,
 } from '../lib/tailoring.js';
 import { parseOwner } from '../lib/owner.js';
 
@@ -148,6 +149,8 @@ describe('usageLimitMessage', () => {
   test('the limit line of a claude -p reply', () => {
     expect(usageLimitMessage("You've hit your session limit · resets 9am (Asia/Calcutta)\n")).toBe("You've hit your session limit · resets 9am (Asia/Calcutta)");
     expect(usageLimitMessage('Claude AI usage limit reached|1762234800')).toMatch(/usage limit reached/);
+    // 2026-12-02: the Experian CV failed as 'no CV payload' on this wording.
+    expect(usageLimitMessage("You've hit your 5-hour limit · resets 12:40pm (Asia/Calcutta)")).toBe("You've hit your 5-hour limit · resets 12:40pm (Asia/Calcutta)");
   });
   test('other text: null', () => {
     expect(usageLimitMessage('Role scored 4.2/5; no limit on locations')).toBeNull();
@@ -472,5 +475,22 @@ describe('runSummary', () => {
   });
   test('no roles: no lines', () => {
     expect(runSummary([], gate)).toEqual([]);
+  });
+});
+
+describe('summaryRows and writeSummaryFile', () => {
+  test('rows get the result text, highest score first', () => {
+    const rows = summaryRows([
+      { id: 1, rm: 80, score: 3.6, outcome: 'below' },
+      { id: 2, rm: 85, score: 4.2, outcome: 'ready' },
+    ], { minFit: 70, minScore: 3.8 });
+    expect(rows.map((r) => [r.id, r.result])).toEqual([[2, 'Word CV made'], [1, 'no CV (career-ops below 3.8)']]);
+  });
+  test('the file is written whole, with no temp file left', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'co-summary-'));
+    const file = path.join(dir, 'summary.json');
+    writeSummaryFile({ finished_at: 'x', roles: [] }, file);
+    expect(JSON.parse(fs.readFileSync(file, 'utf-8'))).toEqual({ finished_at: 'x', roles: [] });
+    expect(fs.existsSync(`${file}.tmp`)).toBe(false);
   });
 });

@@ -47,7 +47,7 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { createLogger } from './lib/logger.js';
 import { settings } from './lib/settings.js';
-import { reportProgress } from './lib/progress.js';
+import { reportProgress, reportSummary } from './lib/progress.js';
 import { descriptionHash } from './lib/scoring.js';
 import { initDb, closeDb, getRolesForTailoring, upsertTailored, recordModelCall } from './lib/database.js';
 import { claudeCall, modelFor, parseEnvelope, usageFromEnvelope, routeLine } from './lib/models.js';
@@ -57,7 +57,7 @@ import { loadOwner, ownerRules } from './lib/owner.js';
 import { ensureTracker, syncTracker } from './lib/tracker-sync.js';
 import {
   expandHome, ageCutoff, selectForTailoring, cvAllowed, cvDate, safeName, docFolder, freeFolder, limitedSettings, workerPrompt, jobMessage, documentsMessage, roleLens, roleLevel, cvLocation, jdMarkdown, parseWorkerResult, reportScore,
-  extractGaps, extractDecision, localDate, usageLimitMessage, documentThreshold, qualifies, checkDocLimits, markTrackerPdf, repairMessage, runSummary,
+  extractGaps, extractDecision, localDate, usageLimitMessage, documentThreshold, qualifies, checkDocLimits, markTrackerPdf, repairMessage, runSummary, summaryRows, writeSummaryFile,
 } from './lib/tailoring.js';
 import { resolveFactFailures } from './lib/fact-equivalence.js';
 
@@ -222,7 +222,8 @@ async function workerCall(stage, message, files, { roleId, logFile, resume = nul
   if (usage && !usage.models.includes(model)) logger.warn(`Role ${roleId}: the router asked for ${model}, Claude Code used ${usage.models.join(', ')}`);
   await recordModelCall({ stage, model, usage, roleId, ok, error: ok ? null : `exit ${worker.code}${worker.timedOut ? ' (time limit)' : ''}`, shadow: TRIAL });
   const text = envelope ? String(envelope.result || '') : worker.stdout;
-  return { worker, text, sessionId: envelope && envelope.session_id, limit: ok ? null : usageLimitMessage(`${text}\n${worker.stderr}`) };
+  return { worker, text, sessionId: envelope && envelope.session_id, limit: ok ? null : usageLimitMessage(`${text}\n${worker.stderr}`)
+    || (envelope && envelope.api_error === 'usage_limit_reached' ? (text || 'usage limit reached') : null) };
 }
 
 // "posted 2026-11-06" or "posted 2026-10-20, changed 2026-11-06".
@@ -449,7 +450,17 @@ async function main() {
     }
   }
   logger.info(`career-ops: ${counts.done} roles evaluated, ${counts.ready} Word CVs made, ${counts.failed} failed`);
-  runSummary(summary, { minFit: T.min_fit_score, minScore: MIN_CAREER_OPS }).forEach((l) => logger.info(l));
+  // The summary: in the log, in the pm2 log (server.js) and on the board
+  // page (data/careerops-summary.json, /api/careerops/summary).
+  const gate = { minFit: T.min_fit_score, minScore: MIN_CAREER_OPS };
+  const lines = runSummary(summary, gate);
+  lines.forEach((l) => logger.info(l));
+  if (summary.length) {
+    // A run for named roles (--role, "Make CV anyway") keeps the board's
+    // summary of the automatic run.
+    if (!FORCED) writeSummaryFile({ finished_at: new Date().toISOString(), roles: summaryRows(summary, gate) });
+    reportSummary(lines);
+  }
 }
 
 const isMain = () => {
