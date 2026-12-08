@@ -6,7 +6,8 @@ Usage: build-cv-docx.py <payload.json> <out.docx> <template.docx> [cv.md] [--loc
 tailor.js runs it. The template (Resume/templates/resume.docx, gitignored)
 must have these paragraphs: the name first and the headline second, a
 contact line with "@" and "|", the section headings "Professional Summary",
-"Domain Expertise", "Accomplishments", "Area of Expertise" and "Recognition",
+"Domain Expertise", "Accomplishments", "Area of Expertise" and "Recognition"
+(the CV shows the last two as "Skills" and "Awards and Recognition"),
 a "Scope:" line, and Heading4 paragraphs with a tab before the dates.
 
 The template is one of the owner's own Word resumes. Its styles, numbering,
@@ -200,6 +201,56 @@ P_SKILL = after(find(lambda t: t == 'Area of Expertise', 'skills heading'))
 _recog = body.index(find(lambda t: t == 'Recognition', 'recognition heading'))
 TAIL = re.findall(r'<w:p\b[^>]*/>|<w:p\b[^>]*>.*?</w:p>|<w:tbl\b.*?</w:tbl>', body[_recog:body.rindex('<w:sectPr')], re.S)
 
+# Workday parsing (owner, 2026-12-03, the same fix as the Resume _kit
+# build.py). Workday merged roles and read the wrong company when a role
+# heading was "Title, Company <tab> Dates". Now:
+#   line 1: job title <tab> dates (the template's role heading)
+#   line 2: Company | Location (italic, its own paragraph)
+# "(client: ...)" goes out of the title, because Workday read it as the
+# company. Section titles use names that parsers know: "Area of Expertise"
+# is "Skills", "Recognition" is "Awards and Recognition".
+SKILLS_TITLE = 'Skills'
+AWARDS_TITLE = 'Awards and Recognition'
+TAIL = [x.replace('>Recognition<', f'>{AWARDS_TITLE}<', 1) if text(x).strip() == 'Recognition' else x for x in TAIL]
+
+
+def role_location():
+    """The location on each role's company line: cv_role_location in
+    config/private/owner.json, else "<home_city>, India", else none."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'config', 'private')
+    for name in ('owner.json', 'owner_example.json'):
+        f = os.path.join(folder, name)
+        if os.path.exists(f):
+            o = json.load(open(f, encoding='utf-8'))
+            if o.get('cv_role_location'):
+                return o['cv_role_location']
+            return f"{o['home_city']}, India" if o.get('home_city') else ''
+    return ''
+
+
+ROLE_LOC = role_location()
+
+
+def keep_next(pp):
+    """Paragraph properties with "keep with next", so the role heading stays
+    on the same page as its company line."""
+    if '<w:keepNext/>' in pp:
+        return pp
+    if not pp:
+        return '<w:pPr><w:keepNext/></w:pPr>'
+    m = re.search(r'<w:pStyle\b[^>]*/>', pp)
+    i = m.end() if m else len('<w:pPr>')
+    return pp[:i] + '<w:keepNext/>' + pp[i:]
+
+
+def company_line(company):
+    """Line 2 of a role: "Company | Location", italic, the role heading's font."""
+    t = ' | '.join(x for x in (company, ROLE_LOC) if x)
+    m = re.search(r'<w:rFonts\b[^>]*/>', rpr(P_ROLE, 0))
+    r = f'<w:rPr>{m.group(0) if m else ""}<w:i/><w:iCs/><w:color w:val="auto"/></w:rPr>'
+    return (f'<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="40"/></w:pPr>'
+            f'{run(t, r)}</w:p>')
+
 
 def headline(p):
     """Line under the name: the role title, then the JD's top keywords."""
@@ -247,8 +298,11 @@ def build(p):
     if p.get('experience'):
         section('Professional Experience')
         for e in p['experience']:
-            role = ', '.join(x for x in [e.get('role'), e.get('company')] if x)
-            out.append(para(P_ROLE, run(role, rpr(P_ROLE, 0)) + run(' ' + e.get('dates', ''), rpr(P_ROLE, 1), tab=True)))
+            role = re.sub(r'\s*\(client:[^)]*\)', '', e.get('role') or '').strip()
+            out.append(f'<w:p>{keep_next(ppr(P_ROLE))}' + run(role, rpr(P_ROLE, 0))
+                       + run(' ' + e.get('dates', ''), rpr(P_ROLE, 1), tab=True) + '</w:p>')
+            if e.get('company') or ROLE_LOC:
+                out.append(company_line(e.get('company') or ''))
             if e.get('context'):
                 out.append(para(P_SCOPE, runs_md(e['context'], rpr(P_SCOPE))))
             for b in e.get('bullets', []):
@@ -258,7 +312,7 @@ def build(p):
     if p.get('competencies'):
         skills.insert(0, {'category': 'Core Competencies', 'items': p['competencies']})
     if skills:
-        section('Area of Expertise')
+        section(SKILLS_TITLE)
         for s in skills:
             # Owner's style: "**Label:** item • item", no bold in the items.
             items = s['items'] if isinstance(s['items'], str) else ' • '.join(s['items'])
