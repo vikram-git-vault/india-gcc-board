@@ -32,7 +32,7 @@ The refresh scrapes these employers. The platform column gives the ATS that a te
 | ANZ | BFSI | Custom (sitemap) | <a href="https://careers.anz.com/" target="_blank" rel="noopener noreferrer">careers.anz.com</a> |
 | Aon | BFSI | jibe | <a href="https://jobs.aon.com/" target="_blank" rel="noopener noreferrer">jobs.aon.com</a> |
 | Autodesk | Other industry | Workday | <a href="https://autodesk.wd1.myworkdayjobs.com/Ext" target="_blank" rel="noopener noreferrer">autodesk.wd1.myworkdayjobs.com/Ext</a> |
-| Bank of America | BFSI | Workday | <a href="https://ghr.wd1.myworkdayjobs.com/lateral-us" target="_blank" rel="noopener noreferrer">ghr.wd1.myworkdayjobs.com/lateral-us</a> |
+| Bank of America | BFSI | bofa | <a href="https://careers.bankofamerica.com/en-us/job-search/india" target="_blank" rel="noopener noreferrer">careers.bankofamerica.com/en-us/job-search/india</a> |
 | Barclays | BFSI | Workday | <a href="https://barclays.wd3.myworkdayjobs.com/External_Career_Site_Barclays" target="_blank" rel="noopener noreferrer">barclays.wd3.myworkdayjobs.com/External_Career_Site_Barclays</a> |
 | Barry-Wehmiller | Other industry | Workday | <a href="https://barrywehmiller.wd1.myworkdayjobs.com/BWCareers" target="_blank" rel="noopener noreferrer">barrywehmiller.wd1.myworkdayjobs.com/BWCareers</a> |
 | BlackRock | BFSI | Workday | <a href="https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional" target="_blank" rel="noopener noreferrer">blackrock.wd1.myworkdayjobs.com/BlackRock_Professional</a> |

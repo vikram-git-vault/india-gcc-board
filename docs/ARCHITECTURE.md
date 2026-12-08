@@ -117,7 +117,7 @@ Do not remove the employer from the configuration. Do not write logic that evade
 
 | ATS type | Active employers | Method |
 |---|---|---|
-| Workday | 56 | The public CXS JSON search API (`/wday/cxs/<tenant>/<site>/jobs`), with the search text "India" when the site is not specific to India. Workday gives `total` only on the first page. The next pages show `total: 0`. Thus the scraper keeps the total of the first page. Before 2026-11-03, it used the 0 and stopped each employer at 40 roles. |
+| Workday | 65 | The public CXS JSON search API (`/wday/cxs/<tenant>/<site>/jobs`), with the search text "India" when the site is not specific to India. Workday gives `total` only on the first page. The next pages show `total: 0`. Thus the scraper keeps the total of the first page. Before 2026-11-03, it used the 0 and stopped each employer at 40 roles. |
 | Oracle Fusion Recruiting Cloud | 5 | The public REST API `recruitingCEJobRequisitions`, with the location filter `India` on the server. |
 | Greenhouse | 3 | The public API `boards-api.greenhouse.io`. |
 | Avature | 2 | The server-rendered search result pages, and the location block on each detail page. `custom.search_params` adds a server filter (MetLife: `semanticSearch=India`). When the list has no total, the scraper reads pages until a page is empty. When a detail page has no title, location or description block, the scraper uses the banner title, the location on the list card and the "Description" block. |
@@ -125,6 +125,7 @@ Do not remove the employer from the configuration. Do not write logic that evade
 | Eightfold | 4 | Two APIs. HSBC uses `/api/apply/v2/jobs`. PayPal, NAB and HP use `/api/pcsx/search` (`eightfold.api: "pcsx"`), because there the older API answers 403. Both take `domain` and `location=India`, with 10 positions on each page. The descriptions stage uses `/api/apply/v2/jobs/<id>` or `/api/pcsx/position_details`. |
 | Jibe | 8 | `GET /api/jobs?location=India`, 100 jobs on each page, with the full description. Jibe is a front end for iCIMS (AMD, Gallagher, Aon, ICE, Schneider Electric, DocuSign, Publicis). The location filter removes the jobs outside India. |
 | BrassRing | 1 | The search page gives a session value and a request token in hidden inputs. Then `POST /TgNewUI/Search/Ajax/MatchedJobs` with the location `India`, 50 jobs on each page, with a short description. The location search uses the country field, thus a city name finds no job (UBS). |
+| Bank of America | 1 | `GET /services/jobssearchservlet` on careers.bankofamerica.com with `search=jobsByLocation`, `searchstring=India` and `country=India`. The country alone does not filter. `start` is the first index and `rows` is the last index, not a page size. The service gives not more than the first 1000 results. The list has no description: the descriptions stage reads the schema.org `JobPosting` JSON-LD on the job page. The Workday site `ghr/lateral-us` has US roles only. Its "India" search found Indianapolis, so the board read 0 India roles on each run up to 2026-12-08. |
 | Amazon | 1 | `GET /en/search.json` with `normalized_country_code[]=IND`, 100 jobs on each page, with the description and the qualifications. |
 | Custom | 18 | `sitemap.xml` and schema.org `JobPosting` data (JSON-LD, also inside `@graph`, or Microdata). Puppeteer for tenants that need JavaScript (`custom.render: true`). The scraper reads first the job URLs that contain an Indian city name. It does not read a known page again unless the sitemap `lastmod` is newer (refer to section 3). Radancy sites (Moody's, Intuit), SuccessFactors career sites (ANZ, Nomura) and sites with a vacancy sitemap (Experian, Wise) use this method. |
 
@@ -441,7 +442,7 @@ BaseScraper (lib/scrapers/BaseScraper.js)
  ├─ fetchListings(): abstract; gets the raw data
  └─ extractRoles(raw): abstract; returns [{ title, location, url, postedDate, externalJobId, ... }]
 
-WorkdayScraper    (56 employers)
+WorkdayScraper    (65 employers)
 OracleScraper     (5 employers)
 GreenhouseScraper (3 employers)
 AvatureScraper    (2 employers)
@@ -450,6 +451,7 @@ PhenomScraper     (8 employers)
 JibeScraper       (8 employers)
 AmazonJobsScraper (1 employer)
 BrassRingScraper  (1 employer; UBS)
+BofAScraper       (1 employer; Bank of America)
 CustomScraper     (18 employers; sitemap and JobPosting data; optional Puppeteer)
 ```
 
@@ -682,7 +684,7 @@ The line comes after the scoring, or after the refresh when no scoring follows. 
 The ATS types in the source specification were often wrong. For example:
 
 - Franklin Templeton, PwC AC, EY GDS and Marsh & McLennan use Phenom or SuccessFactors, not Workday or Oracle.
-- Bank of America, Barclays, Visa, AIG and CME Group use Workday, not a custom site.
+- Barclays, Visa, AIG and CME Group use Workday, not a custom site. Bank of America has a Workday site for US roles only. Its India roles are on its own careers site (BofAScraper, 2026-12-08).
 - Bridgewater uses Greenhouse.
 
 Because of this, the team examined the live site of each employer. The `note` field of each employer in `config/employers.json` gives the finding and its date.
@@ -933,6 +935,7 @@ Because of this, `lib/descriptions.js` gets the description of each target role 
 |---|---|---|
 | Workday | `GET https://<tenant>.<cluster>.myworkdayjobs.com/wday/cxs/<tenant>/<site><externalPath>`; text from `jobPostingInfo.jobDescription` | 404, or 403 with `errorCode` `S22` |
 | Oracle | `GET https://<host>/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?finder=ById;Id="<id>",siteNumber=<site>`; text from the description, responsibilities and qualifications fields | An empty `items` list |
+| Bank of America | `GET` the job page (`job_url`, `/en-us/job-detail/...` on the `bofa.host`); text from the schema.org `JobPosting` JSON-LD `description` | 404 or 410 |
 
 The other ATS types already give the full description in the scrape.
 
