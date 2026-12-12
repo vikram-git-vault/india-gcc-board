@@ -890,6 +890,7 @@ A score is stale when the title, the description or the rubric version changes. 
 The scorer is Claude Code. It needs no API key. It uses the Claude Code login on the computer. There are two ways to start it:
 
 - **Automatic.** After each successful refresh, `server.js` starts `autoscore.js`. Set `scoring.auto_score` to `false` in `config/settings.json` to stop this.
+- **Claude Code login.** A claude.ai login has a time limit. After it, each `claude -p` call fails at once (2026-12-12: 0 of 31 roles scored). `lib/claude-login.js` reads `claude auth status --json` (`loggedIn`, `loginExpiresAt`). `server.js` reads it at start, at each refresh, after a failed scoring run and each `claude_login.check_hours`. `/api/refresh/status` sends the result as `claudeLogin`, and the board shows a warning `claude_login.warn_days` before the limit. A macOS notification shows one time each day. `autoscore.js` sends the reason for a failed run over IPC (`{type: 'error'}`); `server.js` keeps it as `scoringError` for the board. POST `/api/claude-login/check` reads the login again after `claude auth login`.
 - **By hand.** You ask Claude Code to score the new roles, or you run `node autoscore.js`. Refer to `docs/SETUP.md`, section 6.
 
 `autoscore.js` does these steps for each batch of 10 roles. It does not score more than 50 roles in one run.

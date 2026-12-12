@@ -38,6 +38,7 @@ import {
 import { syncTracker } from './lib/tracker-sync.js';
 import { publish } from './lib/publisher.js';
 import { cyclePhase } from './lib/states.js';
+import { readClaudeAuth, loginState, loginMessage, isLoginError, notifyMac } from './lib/claude-login.js';
 
 const logger = createLogger('server');
 
@@ -62,6 +63,8 @@ const refreshState = {
   scoringStartedAt: null,
   // Counts from autoscore.js: total, done (sent), scored, rejected.
   scoringProgress: null,
+  // Why the last scoring stopped (autoscore.js), or null.
+  scoringError: null,
   // career-ops after the scoring (tailor.js): running, and its counts
   // (total, done, ready, failed).
   tailoring: false,
@@ -128,6 +131,7 @@ function runAutoScore() {
   refreshState.scoring = true;
   refreshState.scoringStartedAt = new Date().toISOString();
   refreshState.scoringProgress = null;
+  refreshState.scoringError = null;
   logger.info('Automatic scoring started (autoscore.js)');
   const out = fs.openSync(REFRESH_LOG_PATH, 'a');
   // The 'ipc' channel carries the counts (lib/progress.js).
@@ -138,6 +142,12 @@ function runAutoScore() {
   keepAwake();
   let lastLogged = null;
   child.on('message', (msg) => {
+    if (msg && msg.type === 'error') {
+      refreshState.scoringError = isLoginError(msg.message)
+        ? 'the Claude Code login has expired'
+        : String(msg.message || 'unknown error');
+      return;
+    }
     if (!msg || msg.type !== 'progress') return;
     const { type, ...progress } = msg;
     refreshState.scoringProgress = progress;
@@ -158,6 +168,9 @@ function runAutoScore() {
     scoringChild = null;
     const took = formatMinutes(Date.now() - new Date(refreshState.scoringStartedAt));
     logger.info(`Automatic scoring finished (exit code: ${code}, took ${took}): ${formatScoringSummary(refreshState.scoringProgress)}; details in logs/combined.log`);
+    if (code !== 0 && refreshState.scoringError) logger.warn(`Scoring failed: ${refreshState.scoringError}`);
+    // A failed scoring reads the login again, so the board shows why.
+    if (code !== 0) checkClaudeLogin({ failedCall: refreshState.scoringError === 'the Claude Code login has expired' });
     // A refresh that starts stops the scoring: then the cycle is not over.
     // Roles scored before a failure can still go to career-ops.
     if (refreshState.running) return;
@@ -238,6 +251,8 @@ function runRefresh(trigger) {
   if (refreshState.running) {
     return { started: false, reason: 'already running' };
   }
+  // The scoring after this refresh needs the login: warn early.
+  checkClaudeLogin();
   // The refresh and the scorer both write the database and roles.json:
   // stop the scorer. The next successful refresh starts it again.
   if (scoringChild) {
@@ -629,9 +644,47 @@ app.post('/api/roles/:id/make-cv', async (req, res) => {
 
 // The flags, plus one name for the phase of the cycle (lib/states.js
 // CYCLE_PHASES) and the work that waits for the cycle to end.
+// --- Claude Code login (lib/claude-login.js) ---
+// A claude.ai login has a time limit. The server reads it at start and
+// every claude_login.check_hours; the board warns warn_days before the
+// limit, and macOS shows a notification at most once a day.
+const LOGIN = settings.claude_login;
+const NOTIFY_EVERY_MS = 20 * 60 * 60 * 1000;
+let claudeLogin = null;
+let lastLoginNotice = 0;
+async function checkClaudeLogin({ failedCall = false } = {}) {
+  const auth = await readClaudeAuth();
+  let login = loginState(auth, { warnDays: LOGIN.warn_days });
+  // claude refused a call because of the login: it has expired, also
+  // when `claude auth status` still shows a date in the future.
+  if (failedCall) login = { ...login, state: 'expired' };
+  const changed = !claudeLogin || claudeLogin.state !== login.state;
+  claudeLogin = login;
+  // After a new login, a scoring failure because of the login is old news.
+  if (login.state === 'ok' && refreshState.scoringError === 'the Claude Code login has expired') refreshState.scoringError = null;
+  const message = loginMessage(login);
+  if (login.state === 'unknown') {
+    if (changed) logger.warn('Could not read the Claude Code login (claude auth status)');
+    return login;
+  }
+  if (!message) {
+    if (changed) logger.info(`Claude Code login OK, expires ${login.expiresAt || 'at an unknown time'}`);
+    return login;
+  }
+  if (changed || Date.now() - lastLoginNotice >= NOTIFY_EVERY_MS) {
+    logger.warn(message);
+    if (LOGIN.notify) notifyMac('India GCC Board: Claude login', message);
+    lastLoginNotice = Date.now();
+  }
+  return login;
+}
+checkClaudeLogin();
+setInterval(checkClaudeLogin, LOGIN.check_hours * 60 * 60 * 1000).unref();
+
 function statusJson() {
   return {
     ...refreshState,
+    claudeLogin,
     phase: cyclePhase({ ...refreshState, retryPending: Boolean(retryTimer) }),
     queued: { scoring: scoreQueued, cvs: cvQueue.length },
   };
@@ -639,6 +692,11 @@ function statusJson() {
 
 app.get('/api/refresh/status', (_req, res) => {
   res.json(statusJson());
+});
+
+// "Check again" on the board, after "claude auth login".
+app.post('/api/claude-login/check', async (_req, res) => {
+  res.json(await checkClaudeLogin());
 });
 
 // The last career-ops run: each role's score, RM score and result

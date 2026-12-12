@@ -371,6 +371,10 @@ if (process.argv[1] && isMain()) {
   main().catch((err) => {
     logger.error(`Automatic scoring stopped: ${err.message}`);
     process.exitCode = 1;
+    // The reason, for the board (server.js scoringError).
+    if (typeof process.send === 'function' && process.connected) {
+      try { process.send({ type: 'error', message: String(err.message).slice(0, 500) }); } catch { /* the server went away */ }
+    }
   }).finally(async () => {
     await closeDb().catch(() => {});
     // The IPC channel from server.js keeps the process alive; close it.

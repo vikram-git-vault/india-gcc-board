@@ -915,8 +915,36 @@
   var lastLiveReload = Date.now();  // loadRoles() runs at page load
   var reloadedAt = null;            // progress key of the last live reload
 
+  // Claude Code login (lib/claude-login.js): scoring and career-ops stop
+  // when it expires, so warn before the time limit and after a failure.
+  var loginWarningEl = document.getElementById('claudeLoginWarning');
+  var loginTextEl = document.getElementById('claudeLoginText');
+  var loginCheckBtn = document.getElementById('claudeLoginCheck');
+  function renderLoginWarning(login, s) {
+    var text = '';
+    var run = ' Run <code>claude auth login</code> in Terminal';
+    if (login && login.state === 'expired') {
+      text = 'The Claude Code login has expired. Scoring and career-ops stop until you sign in again.' + run + ', then click Check again.';
+    } else if (login && login.state === 'expiring') {
+      var left = login.daysLeft < 1 ? 'in less than 1 day' : 'in ' + login.daysLeft + (login.daysLeft === 1 ? ' day' : ' days');
+      text = 'The Claude Code login expires ' + left + ' (' + new Date(login.expiresAt).toLocaleString() + ').' + run + ' before then.';
+    } else if (s && !s.scoring && s.scoringError) {
+      text = 'The last scoring failed: ' + escapeHtml(s.scoringError) + '.';
+    }
+    loginTextEl.innerHTML = text;
+    loginWarningEl.hidden = !text;
+  }
+  loginCheckBtn.addEventListener('click', function () {
+    loginCheckBtn.disabled = true;
+    fetch('/api/claude-login/check', { method: 'POST' }).then(function (r) { return r.json(); })
+      .then(function (login) { renderLoginWarning(login, null); })
+      .catch(function () {})
+      .then(function () { loginCheckBtn.disabled = false; });
+  });
+
   function pollRefreshStatus() {
     fetch('/api/refresh/status').then(function (r) { return r.json(); }).then(function (s) {
+      renderLoginWarning(s.claudeLogin, s);
       state.refreshRunning = Boolean(s.running);
       state.refreshScoring = Boolean(s.scoring);
       state.refreshTailoring = Boolean(s.tailoring);

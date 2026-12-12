@@ -86,6 +86,11 @@
   /* Same colours in light and dark mode: the header is always navy. */
   .partial-tag { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: 14px; font-weight: 600; background: #F0B357; color: #11284B; vertical-align: 1px; }
   .partial-tag[hidden] { display: none; }
+  /* Claude Code login warning (lib/claude-login.js): same amber as .partial-tag. */
+  .login-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 18px; padding: 10px 14px; border-radius: 10px; background: #F0B357; color: #11284B; font-size: 16px; font-weight: 600; }
+  .login-warning[hidden] { display: none; }
+  .login-warning code { font-size: 15px; background: rgba(17, 40, 75, 0.12); padding: 1px 6px; border-radius: 4px; }
+  .login-warning button { font: inherit; font-size: 14px; padding: 3px 12px; border-radius: 999px; border: 1.5px solid #11284B; background: transparent; color: #11284B; cursor: pointer; }
   /* Refresh status panel: opens on hover, keyboard focus or a tap. */
   #freshStatus { position: relative; cursor: pointer; }
   .info-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 8px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 12px; font-weight: 700; vertical-align: 1px; }
