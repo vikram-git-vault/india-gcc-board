@@ -82,9 +82,8 @@ The settings are in two files:
 | `scoring.max_attempts` | `2` | After this number of rejected scores, the role is not sent again until its description changes. |
 | `scoring.keep_score_files` | `10` | The number of score files that `.cache/autoscore/` keeps. |
 | `scoring.rescore_min_fit` | `65` | After a rubric change, the scorer scores a role again only when its better RM score was this or more. A lower role keeps its score until its title or description changes. |
-| `claude_login.check_hours` | `6` | The time between two checks of the Claude Code login (`claude auth status`). Refer to section 6. |
-| `claude_login.warn_days` | `3` | The board shows a warning this number of days before the Claude Code login expires. |
-| `claude_login.notify` | `true` | Also show a macOS notification, one time each day, while the login expires soon or has expired. |
+| `claude_login.warn_days` | `2` | From this number of days before the Claude Code login expires, the server log shows an alert, and the board shows a warning. Refer to section 6. |
+| `claude_login.notify` | `true` | Also show a macOS notification with each alert. |
 | `board.max_age_days` | `30` | The board shows, and Claude scores, only the roles that are this number of days old or less (the posted date, or the day that the board found the role). An older role keeps its scores. The board shows it when you select **Show roles older than 30 days**. Roles that you marked and roles with a tailored CV always show. `--role ID` and a re-tailor after a confirmed gap are not limited. |
 | `tailoring.auto_tailor` | `true` | After the scoring, send the best-matched roles to career-ops for a tailored Word CV and cover letter. Refer to section 6.1. |
 | `tailoring.career_ops_dir` | `~/Projects/career-ops` | The career-ops folder. `~` is your home folder. |
@@ -254,9 +253,9 @@ Automatic scoring needs these conditions:
 - You installed Claude Code on this computer, and you logged in to it.
 - The three resume files are in the `Resume/` folder.
 
-The Claude Code login has a time limit (approximately 28 days). After the limit, all calls to Claude Code fail, and the board does not score roles or make CVs. The server checks the login when it starts, at each refresh, after a failed scoring run, and each `claude_login.check_hours`:
+The Claude Code login has a time limit (approximately 28 days). After the limit, all calls to Claude Code fail, and the board does not score roles or make CVs. The server checks the login when it starts, before each refresh, and after a failed scoring run. Each check writes one line to the server log (`Claude Code login OK, expires ... (N days left)`):
 
-- When the login expires in `claude_login.warn_days` days or less, the board shows an amber warning below the header. macOS also shows a notification one time each day, and the server log shows a warning.
+- When the login expires in `claude_login.warn_days` days or less, the server log shows an alert between two lines of `!` characters, with the words `ACTION NEEDED`. The board shows an amber warning below the header, and macOS shows a notification.
 - When the login has expired, the warning tells you that scoring and career-ops are stopped.
 - When the last scoring run failed for a different reason, the warning shows that reason.
 

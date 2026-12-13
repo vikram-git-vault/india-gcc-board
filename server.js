@@ -645,41 +645,41 @@ app.post('/api/roles/:id/make-cv', async (req, res) => {
 // The flags, plus one name for the phase of the cycle (lib/states.js
 // CYCLE_PHASES) and the work that waits for the cycle to end.
 // --- Claude Code login (lib/claude-login.js) ---
-// A claude.ai login has a time limit. The server reads it at start and
-// every claude_login.check_hours; the board warns warn_days before the
-// limit, and macOS shows a notification at most once a day.
+// A claude.ai login has a time limit. The server reads it at start, before
+// each refresh and after a failed scoring run: one log line for each check.
+// From claude_login.warn_days before the limit, the check writes a block
+// that is easy to see in the log, the board shows a warning, and macOS
+// shows a notification.
 const LOGIN = settings.claude_login;
-const NOTIFY_EVERY_MS = 20 * 60 * 60 * 1000;
 let claudeLogin = null;
-let lastLoginNotice = 0;
+function logLoginAlert(login, message) {
+  const bar = '!'.repeat(72);
+  const level = login.state === 'expired' ? 'error' : 'warn';
+  logger[level](bar);
+  logger[level](`!!! ACTION NEEDED: ${message}`);
+  logger[level](bar);
+}
 async function checkClaudeLogin({ failedCall = false } = {}) {
   const auth = await readClaudeAuth();
   let login = loginState(auth, { warnDays: LOGIN.warn_days });
   // claude refused a call because of the login: it has expired, also
   // when `claude auth status` still shows a date in the future.
   if (failedCall) login = { ...login, state: 'expired' };
-  const changed = !claudeLogin || claudeLogin.state !== login.state;
   claudeLogin = login;
   // After a new login, a scoring failure because of the login is old news.
   if (login.state === 'ok' && refreshState.scoringError === 'the Claude Code login has expired') refreshState.scoringError = null;
   const message = loginMessage(login);
   if (login.state === 'unknown') {
-    if (changed) logger.warn('Could not read the Claude Code login (claude auth status)');
-    return login;
-  }
-  if (!message) {
-    if (changed) logger.info(`Claude Code login OK, expires ${login.expiresAt || 'at an unknown time'}`);
-    return login;
-  }
-  if (changed || Date.now() - lastLoginNotice >= NOTIFY_EVERY_MS) {
-    logger.warn(message);
+    logger.warn('Could not read the Claude Code login (claude auth status)');
+  } else if (!message) {
+    logger.info(`Claude Code login OK, expires ${login.expiresAt || 'at an unknown time'}${login.daysLeft != null ? ` (${login.daysLeft} days left)` : ''}`);
+  } else {
+    logLoginAlert(login, message);
     if (LOGIN.notify) notifyMac('India GCC Board: Claude login', message);
-    lastLoginNotice = Date.now();
   }
   return login;
 }
 checkClaudeLogin();
-setInterval(checkClaudeLogin, LOGIN.check_hours * 60 * 60 * 1000).unref();
 
 function statusJson() {
   return {
