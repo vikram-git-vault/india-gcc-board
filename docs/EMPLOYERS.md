@@ -1,8 +1,8 @@
 # Employer directory
 
-This document lists all 167 employers and the method that tracks each employer.
+This document lists all 169 employers and the method that tracks each employer.
 
-- The refresh scrapes 112 employers automatically.
+- The refresh scrapes 114 employers automatically.
 - You must check 55 employers manually. A scraper for their career site does not exist yet, or their site does not show India roles.
 - 0 employers are excluded because their site does not permit crawlers.
 
@@ -10,7 +10,7 @@ The data in this document comes from `config/employers.json`. For the dated find
 
 *Last update: 2026-12-06. Each career site link opens in a new tab.*
 
-## Automated (112)
+## Automated (114)
 
 The refresh scrapes these employers. The platform column gives the ATS that a test on the live site confirmed.
 
@@ -18,7 +18,9 @@ The refresh scrapes these employers. The platform column gives the ATS that a te
 |---|---|---|---|
 | ABB | Other industry | Phenom | <a href="https://careers.abb/global/en" target="_blank" rel="noopener noreferrer">careers.abb/global/en</a> |
 | Abbott | Other industry | Workday | <a href="https://abbott.wd5.myworkdayjobs.com/abbottcareers" target="_blank" rel="noopener noreferrer">abbott.wd5.myworkdayjobs.com/abbottcareers</a> |
+| Access | Other industry | adp | <a href="https://myjobs.adp.com/accesscorpcareers/cx/job-listing" target="_blank" rel="noopener noreferrer">myjobs.adp.com/accesscorpcareers</a> |
 | Adobe | Other industry | Workday | <a href="https://adobe.wd5.myworkdayjobs.com/external_experienced" target="_blank" rel="noopener noreferrer">adobe.wd5.myworkdayjobs.com/external_experienced</a> |
+| ADP | Other industry | adp | <a href="https://myjobs.adp.com/apply/cx/job-listing" target="_blank" rel="noopener noreferrer">myjobs.adp.com/apply</a> |
 | Agilent Technologies | Other industry | Workday | <a href="https://agilent.wd5.myworkdayjobs.com/Agilent_Careers" target="_blank" rel="noopener noreferrer">agilent.wd5.myworkdayjobs.com/Agilent_Careers</a> |
 | AIG | BFSI | Workday | <a href="https://aig.wd1.myworkdayjobs.com/aig" target="_blank" rel="noopener noreferrer">aig.wd1.myworkdayjobs.com/aig</a> |
 | Airbus | Other industry | Workday | <a href="https://ag.wd3.myworkdayjobs.com/Airbus" target="_blank" rel="noopener noreferrer">ag.wd3.myworkdayjobs.com/Airbus</a> |

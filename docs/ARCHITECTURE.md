@@ -3,7 +3,7 @@
 **Status:** Phases 0 to 3b and 5 to 8 are complete. | **Owner:** the repository owner | **Last update:** 2026-11-13
 
 India GCC Board is a personal job board. It runs on your own computer.
-It checks the career sites of 167 employers: BFSI (banking, financial services and insurance) employers and employers in other industries.
+It checks the career sites of 169 employers: BFSI (banking, financial services and insurance) employers and employers in other industries.
 It keeps the leadership roles in India GCC hub cities: Bengaluru, Mumbai, Delhi NCR, Pune, Hyderabad, Chennai, Gurugram and Noida.
 It shows only the roles that match a target profile, and it scores each role against the master CV, as a product owner and as an engineering leader.
 
@@ -126,6 +126,7 @@ Do not remove the employer from the configuration. Do not write logic that evade
 | Jibe | 8 | `GET /api/jobs?location=India`, 100 jobs on each page, with the full description. Jibe is a front end for iCIMS (AMD, Gallagher, Aon, ICE, Schneider Electric, DocuSign, Publicis). The location filter removes the jobs outside India. |
 | BrassRing | 1 | The search page gives a session value and a request token in hidden inputs. Then `POST /TgNewUI/Search/Ajax/MatchedJobs` with the location `India`, 50 jobs on each page, with a short description. The location search uses the country field, thus a city name finds no job (UBS). |
 | Bank of America | 1 | `GET /services/jobssearchservlet` on careers.bankofamerica.com with `search=jobsByLocation`, `searchstring=India` and `country=India`. The country alone does not filter. `start` is the first index and `rows` is the last index, not a page size. The service gives not more than the first 1000 results. The list has no description: the descriptions stage reads the schema.org `JobPosting` JSON-LD on the job page. The Workday site `ghr/lateral-us` has US roles only. Its "India" search found Indianapolis, so the board read 0 India roles on each run up to 2026-12-08. |
+| ADP MyJobs | 2 | `GET https://myjobs.adp.com/public/staffing/v1/career-site/<site>` gives the public `myJobsToken`. Then `GET https://my.adp.com/myadp_prefix/mycareer/public/staffing/v1/job-requisitions/apply-custom-filters` with the headers `myjobstoken` and `rolecode`, `$top=50` and `$skip`, gives all the jobs of the site in all countries, with the full description. The scraper keeps the jobs with a location in `adp.country` (default `IND`). The title is `publishedJobTitle` or `jobTitle`. On the ADP site, `jobTitle` can be an internal team name with a code (for example `SCS N8 Product Management 172933`), and the scraper takes the title from the first line or the "is hiring a ..." sentence of the job text. When ADP closes the connection during an answer, the scraper tries that page again (3 tries). Neither host has a `robots.txt`. |
 | Amazon | 1 | `GET /en/search.json` with `normalized_country_code[]=IND`, 100 jobs on each page, with the description and the qualifications. |
 | Custom | 18 | `sitemap.xml` and schema.org `JobPosting` data (JSON-LD, also inside `@graph`, or Microdata). Puppeteer for tenants that need JavaScript (`custom.render: true`). The scraper reads first the job URLs that contain an Indian city name. It does not read a known page again unless the sitemap `lastmod` is newer (refer to section 3). Radancy sites (Moody's, Intuit), SuccessFactors career sites (ANZ, Nomura) and sites with a vacancy sitemap (Experian, Wise) use this method. |
 
@@ -452,6 +453,7 @@ JibeScraper       (8 employers)
 AmazonJobsScraper (1 employer)
 BrassRingScraper  (1 employer; UBS)
 BofAScraper       (1 employer; Bank of America)
+AdpScraper        (2 employers; Access, ADP)
 CustomScraper     (18 employers; sitemap and JobPosting data; optional Puppeteer)
 ```
 

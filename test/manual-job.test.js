@@ -125,6 +125,19 @@ describe('reading a job link', () => {
 });
 
 describe('a manual role in the database', () => {
+  test('a company added by hand that later goes into employers.json does not stop the start', async () => {
+    const [cfg] = await query("SELECT slug, name FROM employers WHERE ats_type <> 'manual' LIMIT 1");
+    await query('UPDATE employers SET name = ? WHERE slug = ?', ['Renamed for the test', cfg.slug]);
+    const added = await db.addManualRole({ company: cfg.name, title: 'Director', url: 'https://example.com/seed-1', text: TEXT });
+    expect(added.created).toBe(true);
+    await expect(db.initDb()).resolves.not.toThrow();
+    const rows = await query('SELECT slug, name, ats_type FROM employers WHERE slug = ? OR LOWER(name) LIKE LOWER(?)', [cfg.slug, `${cfg.name}%`]);
+    expect(rows).toEqual(expect.arrayContaining([
+      { slug: cfg.slug, name: cfg.name, ats_type: expect.any(String) },
+      expect.objectContaining({ name: `${cfg.name} (added by hand)`, ats_type: 'manual' }),
+    ]));
+  });
+
   test('a new company gets its own employer row; the role is a target dated today', async () => {
     const added = await addManualJob({ text: TEXT, company: 'Zeta Analytics', title: 'Director of Engineering', location: 'Pune', url: 'https://zeta.example.com/jobs/42' });
     expect(added.created).toBe(true);
