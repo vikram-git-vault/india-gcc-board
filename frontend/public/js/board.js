@@ -247,9 +247,54 @@
   // Applied and rejected roles leave the Open tab; they show only in their own tab.
   var DONE_MARKS = { applied: true, rejected: true };
 
-  function matchesTab(role) {
-    if (state.tab === 'open') return !DONE_MARKS[markOf(role)];
-    return markOf(role) === state.tab;
+  var TABS = ['open', 'interested', 'applied', 'rejected', 'closed'];
+
+  function inTab(role, tab) {
+    if (tab === 'open') return !DONE_MARKS[markOf(role)];
+    return markOf(role) === tab;
+  }
+
+  function matchesTab(role) { return inTab(role, state.tab); }
+
+  // The roles that the search and the filters find, in all tabs. A job id
+  // search also finds the roles the board hides (below the RM minimum).
+  function searchHits() {
+    var hits = state.roles.filter(matchesFacets);
+    if (state.query) hits = hits.concat(state.hiddenRoles.filter(jobIdHit));
+    return hits;
+  }
+
+  // The number of roles that each tab shows with the search and the filters.
+  function tabCounts(hits) {
+    var counts = {};
+    TABS.forEach(function (t) { counts[t] = 0; });
+    hits.forEach(function (r) { TABS.forEach(function (t) { if (inTab(r, t)) counts[t]++; }); });
+    return counts;
+  }
+
+  function selectTab(name) {
+    state.tab = name;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.setAttribute('aria-pressed', t.getAttribute('data-tab') === name ? 'true' : 'false');
+    });
+  }
+
+  // A search with no result in this tab goes to the first tab with a
+  // result (a job id search for an applied role opens Applied). When the
+  // search is cleared, the board goes back to the tab it was on before.
+  var tabBeforeSearch = null;
+  function followSearch() {
+    if (!state.query.trim()) {
+      if (tabBeforeSearch) selectTab(tabBeforeSearch);
+      tabBeforeSearch = null;
+      return;
+    }
+    var counts = tabCounts(searchHits());
+    if (counts[state.tab]) return;
+    var next = TABS.filter(function (t) { return counts[t]; })[0];
+    if (!next) return;
+    if (!tabBeforeSearch) tabBeforeSearch = state.tab;
+    selectTab(next);
   }
 
   function sortRoles(list) {
@@ -615,10 +660,8 @@
   }, true);
 
   function applyRender() {
-    var filtered = state.roles.filter(function (r) { return matchesFacets(r) && matchesTab(r); });
-    // A job id search also finds the roles the board hides (below the RM minimum).
-    if (state.query) filtered = filtered.concat(state.hiddenRoles.filter(function (r) { return jobIdHit(r) && matchesTab(r); }));
-    var sorted = sortRoles(filtered);
+    var hits = searchHits();
+    var sorted = sortRoles(hits.filter(matchesTab));
 
     document.getElementById('cards').innerHTML = sorted.map(cardHtml).join('');
     // Set through the DOM, not a style attribute, so the CSP needs no 'unsafe-inline'.
@@ -626,12 +669,10 @@
     document.getElementById('emptyState').hidden = sorted.length !== 0;
     document.getElementById('resultsMeta').textContent = 'Showing ' + sorted.length + ' of ' + state.roles.filter(matchesTab).length;
 
-    var counts = { interested: 0, applied: 0, rejected: 0, closed: 0 };
-    state.roles.forEach(function (r) {
-      var m = markOf(r);
-      if (m && counts.hasOwnProperty(m)) counts[m]++;
-    });
-    flashStat(document.getElementById('tabOpenN'), state.roles.length - counts.applied - counts.rejected);
+    // The tab numbers follow the search and the filters: each is the number
+    // of roles that the tab shows.
+    var counts = tabCounts(hits);
+    flashStat(document.getElementById('tabOpenN'), counts.open);
     flashStat(document.getElementById('tabInterestedN'), counts.interested);
     flashStat(document.getElementById('tabAppliedN'), counts.applied);
     flashStat(document.getElementById('tabRejectedN'), counts.rejected);
@@ -853,7 +894,7 @@
     document.getElementById('freshEmployersDetail').textContent = ' (' + detail + ')';
   }
 
-  document.getElementById('search').addEventListener('input', function (e) { state.query = e.target.value; render(); });
+  document.getElementById('search').addEventListener('input', function (e) { state.query = e.target.value; followSearch(); render(); });
   document.getElementById('sort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
   document.getElementById('clearFilters').addEventListener('click', function () { resetFacets(); });
   document.getElementById('emptyClear').addEventListener('click', function () { resetFacets(); });
@@ -863,15 +904,15 @@
     state.posted = null;
     state.showOlder = false;
     state.query = ''; document.getElementById('search').value = '';
+    followSearch();
     Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) { c.setAttribute('aria-pressed', 'false'); });
     render();
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (tab) {
     tab.addEventListener('click', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.setAttribute('aria-pressed', 'false'); });
-      tab.setAttribute('aria-pressed', 'true');
-      state.tab = tab.getAttribute('data-tab');
+      tabBeforeSearch = null;
+      selectTab(tab.getAttribute('data-tab'));
       render();
     });
   });
