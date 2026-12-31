@@ -162,6 +162,10 @@
   .tab .n { color: var(--text-muted); font-weight: 400; margin-left: 4px; }
   .tab .n.pulse { animation: stat-pulse 0.7s ease-out; }
   .results-meta { color: var(--text-muted); font-size: 16px; margin: 0; padding-bottom: 8px; }
+  /* A job id or link search uses the full board: the filters are paused. */
+  .filters.paused .facet, .filters.paused #clearFilters { opacity: 0.35; pointer-events: none; }
+  .filters-paused-note { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #F0B357; border-radius: 6px; color: #F0B357; font-size: 14px; }
+  .results-meta .text-btn { font-size: inherit; padding: 0; }
 
   .cards { display: grid; grid-template-columns: 1fr; gap: 16px; }
 

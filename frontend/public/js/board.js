@@ -216,15 +216,58 @@
   // The employer's job id, letters and digits only: "R-2680072" and
   // "2680072" both find R-2680072.
   function idKey(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  // A pasted job link: the link without "http(s)://", "www.", a language
+  // part such as "/en-US", the query and a "/" at the end.
+  function linkKey(text) {
+    return String(text || '').trim().toLowerCase()
+      .replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[?#].*$/, '')
+      .replace(/\/[a-z]{2}-[a-z]{2}(?=\/)/, '').replace(/\/+$/, '');
+  }
+  function isLink(text) { return /^(https?:\/\/|www\.)\S+$/i.test(String(text || '').trim()); }
+
+  // Query parameters that only say where the link came from.
+  var TRACKING_PARAM = /^(source|src|utm_\w*|gh_src|ref|referrer|iis|iisn|mode|lang|locale|jobboard|sourcetype)$/i;
+  function decodePart(text) { try { return decodeURIComponent(text); } catch (e) { return text; } }
+  // The link path and the values of its query parameters (some sites put
+  // the job id there: ?jobId=12345), but not the tracking parameters.
+  function linkIdText(text) {
+    var link = String(text || '').trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/#.*$/, '');
+    var q = link.indexOf('?');
+    var path = (q < 0 ? link : link.slice(0, q)).replace(/^[^\/]*/, '');
+    var values = (q < 0 ? '' : link.slice(q + 1)).split('&').map(function (kv) { return kv.split('='); })
+      .filter(function (kv) { return kv[0] && !TRACKING_PARAM.test(decodePart(kv[0])); })
+      .map(function (kv) { return decodePart(kv[1] || ''); });
+    return path + ' ' + values.join(' ');
+  }
+
+  // A job id or a job link: the search uses the full board, not the filters.
+  function isIdSearch() {
+    var raw = state.query.trim();
+    return !!raw && !/\s/.test(raw) && (isLink(raw) || /\d{4}/.test(idKey(raw)));
+  }
+
   function jobIdHit(role) {
-    var q = idKey(state.query);
-    return /\d{4}/.test(q) && !/\s/.test(state.query.trim()) && idKey(role.job_id).indexOf(q) !== -1;
+    var raw = state.query.trim();
+    if (/\s/.test(raw)) return false;
+    if (isLink(raw)) {
+      // The same posting link, or a link whose path has the role's job id.
+      if (role.job_url && linkKey(role.job_url) === linkKey(raw)) return true;
+      var id = idKey(role.job_id);
+      return id.length >= 5 && /\d{4}/.test(id) && idKey(linkIdText(raw)).indexOf(id) !== -1;
+    }
+    var q = idKey(raw);
+    return /\d{4}/.test(q) && idKey(role.job_id).indexOf(q) !== -1;
+  }
+
+  function textHit(role) {
+    var q = state.query.toLowerCase();
+    return role.title.toLowerCase().indexOf(q) !== -1 || role.employer.toLowerCase().indexOf(q) !== -1;
   }
 
   function matchesFacets(role) {
-    // A job id search also finds the roles older than the board window.
-    var idHit = !!state.query && jobIdHit(role);
-    if (!idHit && !state.showOlder && state.posted !== 'older' && !inWindow(role)) return false;
+    // A job id or link search uses the full board: no filters, no window.
+    if (isIdSearch()) return jobIdHit(role);
+    if (!state.showOlder && state.posted !== 'older' && !inWindow(role)) return false;
     if (state.scoreBands.size && !SCORE_BANDS.some(function (b) { return state.scoreBands.has(b.id) && b.test(role); })) return false;
     if (state.coBands.size && !CO_BANDS.some(function (b) { return state.coBands.has(b.id) && b.test(role); })) return false;
     if (state.grades.size && !state.grades.has(role.grade)) return false;
@@ -235,10 +278,7 @@
       var postedBand = POSTED_BANDS.filter(function (b) { return b.id === state.posted; })[0];
       if (postedBand && !postedBand.test(postedAgeDays(role))) return false;
     }
-    if (state.query) {
-      var q = state.query.toLowerCase();
-      if (!idHit && role.title.toLowerCase().indexOf(q) === -1 && role.employer.toLowerCase().indexOf(q) === -1) return false;
-    }
+    if (state.query && !textHit(role)) return false;
     return true;
   }
 
@@ -292,7 +332,12 @@
     var counts = tabCounts(searchHits());
     if (counts[state.tab]) return;
     var next = TABS.filter(function (t) { return counts[t]; })[0];
-    if (!next) return;
+    // No tab has a result: back to the tab from before the search.
+    if (!next) {
+      if (tabBeforeSearch) selectTab(tabBeforeSearch);
+      tabBeforeSearch = null;
+      return;
+    }
     if (!tabBeforeSearch) tabBeforeSearch = state.tab;
     selectTab(next);
   }
@@ -667,7 +712,23 @@
     // Set through the DOM, not a style attribute, so the CSP needs no 'unsafe-inline'.
     document.querySelectorAll('#cards .card').forEach(function (el) { el.style.viewTransitionName = 'role-' + el.getAttribute('data-card-id'); });
     document.getElementById('emptyState').hidden = sorted.length !== 0;
-    document.getElementById('resultsMeta').textContent = 'Showing ' + sorted.length + ' of ' + state.roles.filter(matchesTab).length;
+    var meta = document.getElementById('resultsMeta');
+    meta.textContent = 'Showing ' + sorted.length + ' of ' + state.roles.filter(matchesTab).length;
+    var idSearch = isIdSearch();
+    document.getElementById('filters').classList.toggle('paused', idSearch);
+    document.getElementById('filtersPausedNote').hidden = !idSearch;
+    // A word search keeps the filters, but tells when they hide matches.
+    if (state.query.trim() && !idSearch) {
+      var outside = state.roles.filter(function (r) { return matchesTab(r) && textHit(r) && !matchesFacets(r); }).length;
+      if (outside) {
+        meta.appendChild(document.createTextNode('. ' + outside + ' more outside your filters: '));
+        var show = document.createElement('button');
+        show.className = 'text-btn';
+        show.textContent = 'show them';
+        show.addEventListener('click', function () { resetFacets(true); });
+        meta.appendChild(show);
+      }
+    }
 
     // The tab numbers follow the search and the filters: each is the number
     // of roles that the tab shows.
@@ -899,13 +960,18 @@
   document.getElementById('clearFilters').addEventListener('click', function () { resetFacets(); });
   document.getElementById('emptyClear').addEventListener('click', function () { resetFacets(); });
 
-  function resetFacets() {
+  // keepQuery: clear only the filters (the "show them" link of a word
+  // search); the older roles show too when a match is an older role.
+  function resetFacets(keepQuery) {
+    var keep = keepQuery === true;
+    var olderMatch = keep && state.roles.some(function (r) { return matchesTab(r) && textHit(r) && !inWindow(r); });
     state.scoreBands.clear(); state.coBands.clear(); state.grades.clear(); state.families.clear(); state.locations.clear(); state.employers.clear();
     state.posted = null;
-    state.showOlder = false;
-    state.query = ''; document.getElementById('search').value = '';
+    state.showOlder = olderMatch;
+    if (!keep) { state.query = ''; document.getElementById('search').value = ''; }
     followSearch();
     Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) { c.setAttribute('aria-pressed', 'false'); });
+    if (state.showOlder) buildOlderChip();
     render();
   }
 
